@@ -71,6 +71,12 @@ import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Set;
 import java.util.SplittableRandom;
+import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.Envelope;
+import org.matsim.core.utils.gis.ShapeFileReader;
+import org.matsim.core.utils.geometry.geotools.MGC;
+import org.geotools.api.feature.simple.SimpleFeature;
+import java.util.Collection;
 
 @CommandLine.Command(header = ":: Open Kelheim Scenario ::", version = RunKelheimScenario.VERSION, mixinStandardHelpOptions = true)
 @MATSimApplication.Prepare({
@@ -266,6 +272,28 @@ public class RunKelheimScenario extends MATSimApplication {
 				link.setAllowedModes(newModes);
 			}
 		}
+		final String shapeFile = "input/shp/dilutionArea.shp";
+
+		Collection<SimpleFeature> features = ShapeFileReader.getAllFeatures(shapeFile);
+		SimpleFeature feature = features.stream()
+			.findFirst()
+			.orElseThrow(() -> new RuntimeException("Shapefile has no features: " + shapeFile));
+		Geometry centerGeom = (Geometry) feature.getDefaultGeometry();
+		centerGeom = centerGeom.buffer(0);
+
+		Envelope env = centerGeom.getEnvelopeInternal();
+		System.out.println("[HW2] Innenstadt bounds (UTM): minX=" + env.getMinX()
+			+ ", maxX=" + env.getMaxX() + ", minY=" + env.getMinY()
+			+ ", maxY=" + env.getMaxY());
+
+		int affected = 0;
+		for (Link l : scenario.getNetwork().getLinks().values()) {
+			if (centerGeom.contains(MGC.coord2Point(l.getCoord()))) {
+				l.setFreespeed(l.getFreespeed() * 0.5);
+				affected++;
+			}
+		}
+		System.out.println("[HW2] Links slowed down in center: " + affected);
 
 		if (drt) {
 			scenario.getPopulation()
