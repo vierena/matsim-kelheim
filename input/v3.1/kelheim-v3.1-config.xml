@@ -6,7 +6,7 @@
     </module>
 
     <module name="controller">
-        <param name="lastIteration" value="2"/>
+        <param name="lastIteration" value="50"/>
         <param name="overwriteFiles" value="failIfDirectoryExists"/>
         <param name="runId" value="kelheim-v3.1-25pct"/>
         <param name="outputDirectory" value="./output/gruppe12-ha2"/>
